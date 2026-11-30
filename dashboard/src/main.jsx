@@ -3,9 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { InsforgeAuthProvider } from "./contexts/InsforgeAuthContext.jsx";
 import { AccountViewProvider } from "./contexts/AccountViewContext.jsx";
-import { LocaleProvider } from "./ui/foundation/LocaleProvider.jsx";
 import { CurrencyProvider } from "./ui/foundation/CurrencyProvider.jsx";
-import { TokenFormatProvider } from "./ui/foundation/TokenFormatProvider.jsx";
 import App from "./App.jsx";
 import { DashboardRouteError } from "./components/DashboardRouteError.jsx";
 import "@fontsource/geist-mono/400.css";
@@ -27,16 +25,12 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <LocaleProvider>
-      <TokenFormatProvider>
-        <CurrencyProvider>
-          <InsforgeAuthProvider>
-            <AccountViewProvider>
-              <RouterProvider router={router} />
-            </AccountViewProvider>
-          </InsforgeAuthProvider>
-        </CurrencyProvider>
-      </TokenFormatProvider>
-    </LocaleProvider>
+    <CurrencyProvider>
+      <InsforgeAuthProvider>
+        <AccountViewProvider>
+          <RouterProvider router={router} />
+        </AccountViewProvider>
+      </InsforgeAuthProvider>
+    </CurrencyProvider>
   </React.StrictMode>,
 );

@@ -1,6 +1,9 @@
 import React, { lazy, Suspense, useMemo } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { ErrorBoundary } from "./components/ErrorBoundary.jsx";
+import { LocaleProvider } from "./ui/foundation/LocaleProvider.jsx";
+import { TokenFormatProvider } from "./ui/foundation/TokenFormatProvider.jsx";
+import { EN_LOCALE } from "./lib/locale";
 import { useLocale } from "./hooks/useLocale.js";
 import { copy } from "./lib/copy";
 import { ThemeProvider } from "./ui/foundation/ThemeProvider.jsx";
@@ -31,22 +34,37 @@ const LoginModal = lazy(() => import("./components/LoginModal.jsx").then(m=>({de
 const CommandPalette = lazy(() => import("./ui/dashboard/components/CommandPalette.jsx").then(m=>({default:m.CommandPalette})));
 
 export default function App() {
-  const { resolvedLocale } = useLocale();
   const location = useLocation();
   const insforge = useInsforgeAuth();
-  useCloudUsageSync();
   const path = location.pathname.replace(/\/+$/, "") || "/";
   const local = ["localhost","127.0.0.1"].includes(window.location.hostname);
   const mock = isMockEnabled();
   const signedIn = local || mock || insforge.signedIn;
+  const profileId = path.match(/^\/u\/([^/]+)$/)?.[1];
+  const guestHome = path === "/" && !local && !mock && !insforge.signedIn;
+  const home = ["/public","/leaderboard","/landing"].includes(path) || guestHome;
+  const personalProfile = home || (Boolean(profileId) && import.meta.env.VITE_TOKENTRACKER_PUBLIC_PROFILES === "1");
+  return (
+    <LocaleProvider override={personalProfile ? EN_LOCALE : undefined}>
+      <TokenFormatProvider englishUnits={personalProfile}>
+        <AppRoutes path={path} profileId={profileId} guestHome={guestHome} home={home} signedIn={signedIn}
+          authLoading={!local && !mock && insforge.loading} />
+      </TokenFormatProvider>
+    </LocaleProvider>
+  );
+}
+
+function AppRoutes({ path, profileId, guestHome, home, signedIn, authLoading }) {
+  const location = useLocation();
+  const insforge = useInsforgeAuth();
+  useCloudUsageSync();
   const auth = useMemo(() => insforge.signedIn ? {
     getAccessToken: () => insforge.getAccessToken(), userId: insforge.user?.id, name: insforge.displayName || "",
   } : null, [insforge]);
-  const profileId = path.match(/^\/u\/([^/]+)$/)?.[1];
   const shareToken = path.match(/^\/share\/([^/]+)$/)?.[1] || new URLSearchParams(location.search).get("token");
   const publicShare = path === "/share" || path.startsWith("/share/") || path === "/share.html";
-  const guestHome = path === "/" && !local && !mock && !insforge.signedIn;
-  const home = ["/public","/leaderboard","/landing"].includes(path) || guestHome;
+
+  const { resolvedLocale } = useLocale();
   const authRoute = ["/login","/reset-password","/auth/callback","/auth/native-callback"].includes(path);
   const standalone = home || profileId || publicShare || authRoute || path === "/device" || path === "/wrapped";
   let content;
@@ -58,7 +76,9 @@ export default function App() {
   else if (guestHome && insforge.loading) content = <div role="status" className="p-6 text-sm">{copy("shared.loading")}</div>;
   else if (home) content = <PersonalHomePage auth={auth} signedIn={signedIn} />;
   else if (publicShare) content = <DashboardPage publicMode publicToken={shareToken} baseUrl={getBackendBaseUrl()} />;
-  else if (!local && !mock && insforge.loading) content = <div role="status" className="p-6 text-sm">{copy("shared.loading")}</div>;
+  else if (authLoading) {
+    content = <div role="status" className="p-6 text-sm">{copy("shared.loading")}</div>;
+  }
   else if (!signedIn) {
     const params = new URLSearchParams(location.search);
     for (const key of ["insforge_code","code","state","access_token","refresh_token"]) params.delete(key);

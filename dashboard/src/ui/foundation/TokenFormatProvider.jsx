@@ -25,13 +25,14 @@ import {
 
 export const TokenFormatContext = createContext(null);
 
-export function TokenFormatProvider({ children }) {
+export function TokenFormatProvider({ children, englishUnits = false }) {
   const { resolvedLocale } = useLocale();
   const [mode, setModeState] = useState(() => {
     migrateLegacyChineseTokenFormat();
     return readTokenFormatMode();
   });
-  const [unitSystem, setUnitSystemState] = useState(readTokenUnitSystem);
+  const [preferredUnits, setUnitSystemState] = useState(readTokenUnitSystem);
+  const unitSystem = englishUnits ? TOKEN_UNIT_SYSTEMS.ENGLISH : preferredUnits;
   const [grouping, setGroupingState] = useState(readTokenGrouping);
 
   useEffect(() => {
@@ -56,8 +57,8 @@ export function TokenFormatProvider({ children }) {
   // The macOS menu bar formats its own numbers; mirror the unit choice there on
   // every change and on mount, since UserDefaults may predate the setting.
   useEffect(() => {
-    if (isNativeEmbed() || isNativeWindowsApp()) setNativeSetting("tokenUnitSystem", unitSystem);
-  }, [unitSystem]);
+    if (isNativeEmbed() || isNativeWindowsApp()) setNativeSetting("tokenUnitSystem", preferredUnits);
+  }, [preferredUnits]);
 
   const setMode = useCallback((value) => {
     const next = persistTokenFormatMode(value);

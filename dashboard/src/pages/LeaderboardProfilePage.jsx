@@ -4,6 +4,7 @@ import { copy } from "../lib/copy";
 import { cn } from "../lib/cn";
 import { useCurrency } from "../hooks/useCurrency.js";
 import { useTheme } from "../hooks/useTheme.js";
+import { GithubIcon } from "../ui/marketing/v3/icons.jsx";
 import { ThemeToggle } from "../ui/foundation/ThemeToggle.jsx";
 import {
   ProfileContent,
@@ -52,7 +53,19 @@ export function LeaderboardProfilePage({ auth, signedIn, sessionSoftExpired, use
           {state.loading ? <ProfileSkeleton variant="page" /> : state.error || !state.data ? <p role="status" className="nord-profile-muted p-8 text-sm text-oai-gray-500">{copy(state.error?"leaderboard.profile_modal.error":"personal.home.private")}</p>
             : <ProfileContent data={{...state.data,user:{...state.data.user,rank:null,pro_active:false}}} currency={currency} rate={rate} variant={personal ? "personal" : "page"} />}
         </section>
-        <footer className="mt-6 flex justify-end"><ThemeToggle className={personal ? "nord-profile-theme" : undefined} theme={theme} resolvedTheme={resolvedTheme} onSetTheme={setTheme} direction="up" align="right" /></footer>
+        <footer className="mt-6 flex items-center justify-end gap-2">
+          {personal && (
+            <a
+              href="https://github.com/aspi-rin/tokentracker-selfhost"
+              className="nord-profile-control nord-profile-repository"
+              aria-label={copy("landing.v2.nav.github")}
+              title={copy("landing.v2.nav.github")}
+            >
+              <GithubIcon className="h-[18px] w-[18px]" />
+            </a>
+          )}
+          <ThemeToggle className={personal ? "nord-profile-theme" : undefined} theme={theme} resolvedTheme={resolvedTheme} onSetTheme={setTheme} direction="up" align="right" />
+        </footer>
       </div>
     </main>
   );

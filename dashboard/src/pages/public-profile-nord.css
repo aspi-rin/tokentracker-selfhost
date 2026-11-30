@@ -269,6 +269,7 @@
   transition: box-shadow 150ms ease, background-color 150ms ease, transform 150ms ease;
 }
 
+.nord-profile .nord-profile-repository,
 .nord-profile .nord-profile-theme > button {
   min-width: 44px;
   padding: 0;

@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useLayoutEffect, useMemo, useState } from "react";
-import { setCopyLocale } from "../../lib/copy";
+import { getCopyLocale, setCopyLocale } from "../../lib/copy";
 import {
   getInitialLocalePreference,
   normalizeLocalePreference,
@@ -20,16 +20,15 @@ function applyDocumentLanguage(locale) {
   document.documentElement.lang = locale;
 }
 
-function syncResolvedLocale(locale, setResolvedLocale) {
-  setCopyLocale(locale);
-  setResolvedLocale((prev) => (prev === locale ? prev : locale));
-}
-
-export function LocaleProvider({ children }) {
+export function LocaleProvider({ children, override }) {
   const [locale, setLocaleState] = useState(getInitialLocalePreference);
-  const [resolvedLocale, setResolvedLocale] = useState(getInitialResolvedLocale);
+  const [preferredLocale, setPreferredLocale] = useState(getInitialResolvedLocale);
+  const resolvedLocale = override ?? preferredLocale;
+  const [appliedLocale, setAppliedLocale] = useState(getCopyLocale);
 
   useLayoutEffect(() => {
+    setCopyLocale(resolvedLocale);
+    setAppliedLocale(resolvedLocale);
     applyDocumentLanguage(resolvedLocale);
   }, [resolvedLocale]);
 
@@ -38,27 +37,37 @@ export function LocaleProvider({ children }) {
     setNativeSetting("locale", locale);
   }, [locale]);
 
+  const updatePreferredLocale = useCallback((next) => {
+    const preferred = resolvePreferredLocale(next);
+    setPreferredLocale(preferred);
+    if (!override) {
+      setCopyLocale(preferred);
+      setAppliedLocale(preferred);
+    }
+  }, [override]);
+
   useLayoutEffect(() => {
     if (locale !== SYSTEM_LOCALE || typeof window === "undefined") return undefined;
-    const handleChange = () => syncResolvedLocale(resolvePreferredLocale(SYSTEM_LOCALE), setResolvedLocale);
+    const handleChange = () => updatePreferredLocale(SYSTEM_LOCALE);
     window.addEventListener("languagechange", handleChange);
     return () => window.removeEventListener("languagechange", handleChange);
-  }, [locale]);
+  }, [locale, updatePreferredLocale]);
 
   const setLocale = useCallback((value) => {
     const next = normalizeLocalePreference(value);
-    syncResolvedLocale(resolvePreferredLocale(next), setResolvedLocale);
+    updatePreferredLocale(next);
     setLocaleState(next);
     persistLocalePreference(next);
     if (isNativeEmbed()) {
       setNativeSetting("locale", next);
     }
-  }, []);
+  }, [updatePreferredLocale]);
 
   const contextValue = useMemo(
     () => ({ locale, setLocale, resolvedLocale }),
     [locale, resolvedLocale, setLocale],
   );
 
+  if (appliedLocale !== resolvedLocale) return null;
   return <LocaleContext.Provider value={contextValue}>{children}</LocaleContext.Provider>;
 }
